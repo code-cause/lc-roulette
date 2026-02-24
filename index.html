@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LC Roulette — Random LeetCode Picker</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #2a2a3a;
+    --accent: #00ff88;
+    --accent2: #ff6b35;
+    --accent3: #a78bfa;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --easy: #00d084;
+    --medium: #ffb800;
+    --hard: #ff4757;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  /* HEADER */
+  header {
+    text-align: center;
+    padding: 3rem 0 2.5rem;
+    position: relative;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.8rem, 8vw, 5.5rem);
+    letter-spacing: 0.05em;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent3) 60%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    display: block;
+  }
+
+  .tagline {
+    color: var(--muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-top: 0.5rem;
+  }
+
+  .blink {
+    animation: blink 1.2s step-end infinite;
+    color: var(--accent);
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* STATS BAR */
+  .stats-bar {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 1.5rem 0 2.5rem;
+  }
+
+  .stat-chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.5rem 1.2rem;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .stat-chip .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* MAIN SPIN AREA */
+  .spin-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+  }
+
+  .filter-row {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .filter-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.45rem 1.1rem;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .filter-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,255,136,0.07);
+  }
+
+  .filter-btn[data-diff="Easy"].active { border-color: var(--easy); color: var(--easy); background: rgba(0,208,132,0.07); }
+  .filter-btn[data-diff="Medium"].active { border-color: var(--medium); color: var(--medium); background: rgba(255,184,0,0.07); }
+  .filter-btn[data-diff="Hard"].active { border-color: var(--hard); color: var(--hard); background: rgba(255,71,87,0.07); }
+
+  .spin-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.15em;
+    padding: 0.9rem 3.5rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .spin-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 30px rgba(0,255,136,0.35);
+  }
+
+  .spin-btn:active { transform: translateY(0); }
+
+  .spin-btn.spinning {
+    animation: pulse-btn 0.4s ease-in-out infinite alternate;
+  }
+
+  @keyframes pulse-btn {
+    from { box-shadow: 0 0 10px rgba(0,255,136,0.3); }
+    to { box-shadow: 0 0 40px rgba(0,255,136,0.7); }
+  }
+
+  /* PICKED CARD */
+  .picked-card {
+    width: 100%;
+    max-width: 680px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2rem;
+    display: none;
+    position: relative;
+    overflow: hidden;
+    animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .picked-card.visible { display: block; }
+
+  .picked-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .problem-num {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+  }
+
+  .diff-badge {
+    font-size: 0.65rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 2px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  .diff-badge.Easy { background: rgba(0,208,132,0.15); color: var(--easy); }
+  .diff-badge.Medium { background: rgba(255,184,0,0.15); color: var(--medium); }
+  .diff-badge.Hard { background: rgba(255,71,87,0.15); color: var(--hard); }
+
+  .cat-badge {
+    font-size: 0.65rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 2px;
+    background: rgba(167,139,250,0.12);
+    color: var(--accent3);
+    letter-spacing: 0.08em;
+  }
+
+  .problem-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 0.03em;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+    line-height: 1.15;
+  }
+
+  .problem-desc {
+    color: var(--muted);
+    font-size: 0.72rem;
+    line-height: 1.7;
+    margin-bottom: 1.5rem;
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .btn-solve {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.55rem 1.4rem;
+    border-radius: 3px;
+    cursor: pointer;
+    text-decoration: none;
+    letter-spacing: 0.08em;
+    transition: all 0.15s;
+  }
+
+  .btn-solve:hover { opacity: 0.85; }
+
+  .btn-solved {
+    background: transparent;
+    border: 1px solid var(--easy);
+    color: var(--easy);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    padding: 0.55rem 1.4rem;
+    border-radius: 3px;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    transition: all 0.15s;
+  }
+
+  .btn-solved:hover { background: rgba(0,208,132,0.1); }
+
+  .btn-skip {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    padding: 0.55rem 1.4rem;
+    border-radius: 3px;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    transition: all 0.15s;
+  }
+
+  .btn-skip:hover { border-color: var(--muted); color: var(--text); }
+
+  /* SECTION HEADERS */
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.08em;
+    color: var(--text);
+  }
+
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* PROBLEM LIST */
+  .problem-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 3rem;
+  }
+
+  .problem-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.85rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    transition: all 0.15s;
+    cursor: default;
+    position: relative;
+  }
+
+  .problem-item.solved {
+    border-color: rgba(0,208,132,0.3);
+    background: rgba(0,208,132,0.04);
+  }
+
+  .problem-item:hover {
+    border-color: rgba(167,139,250,0.3);
+    transform: translateX(2px);
+  }
+
+  .item-num {
+    font-size: 0.65rem;
+    color: var(--muted);
+    width: 36px;
+    flex-shrink: 0;
+  }
+
+  .item-name {
+    flex: 1;
+    font-size: 0.75rem;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .item-diff {
+    font-size: 0.6rem;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .item-check {
+    width: 18px; height: 18px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+    font-size: 0.7rem;
+    color: transparent;
+  }
+
+  .problem-item.solved .item-check {
+    background: var(--easy);
+    border-color: var(--easy);
+    color: #000;
+  }
+
+  .item-check:hover {
+    border-color: var(--easy);
+  }
+
+  /* RECENT SOLVED */
+  .recent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 3rem;
+  }
+
+  .recent-item {
+    background: var(--card);
+    border: 1px solid rgba(0,208,132,0.2);
+    border-radius: 4px;
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: 0.72rem;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .recent-time {
+    color: var(--muted);
+    font-size: 0.65rem;
+    white-space: nowrap;
+  }
+
+  .recent-name { flex: 1; color: var(--text); }
+
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.72rem;
+    padding: 2rem;
+    border: 1px dashed var(--border);
+    border-radius: 4px;
+    letter-spacing: 0.08em;
+  }
+
+  /* SEARCH */
+  .search-wrap {
+    margin-bottom: 1.25rem;
+  }
+
+  .search-input {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.65rem 1rem;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .search-input::placeholder { color: var(--muted); }
+  .search-input:focus { border-color: var(--accent3); }
+
+  /* SCROLL */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--card);
+    border: 1px solid var(--easy);
+    color: var(--easy);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    padding: 0.75rem 1.25rem;
+    border-radius: 4px;
+    z-index: 100;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s;
+    pointer-events: none;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* SCRAMBLE ANIMATION */
+  @keyframes scramble-in {
+    0% { opacity: 0; transform: skewX(-5deg) scale(0.97); }
+    100% { opacity: 1; transform: skewX(0) scale(1); }
+  }
+
+  .picked-card.animate { animation: scramble-in 0.4s cubic-bezier(0.16,1,0.3,1); }
+
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 1rem;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <span class="logo">LC Roulette</span>
+    <p class="tagline">Random LeetCode Problem Picker <span class="blink">_</span></p>
+  </header>
+
+  <!-- STATS BAR -->
+  <div class="stats-bar" id="statsBar">
+    <div class="stat-chip"><span class="dot" style="background:var(--easy)"></span><span id="statTotal">0</span> Total</div>
+    <div class="stat-chip"><span class="dot" style="background:var(--easy)"></span><span id="statEasy">0</span> Easy</div>
+    <div class="stat-chip"><span class="dot" style="background:var(--medium)"></span><span id="statMed">0</span> Medium</div>
+    <div class="stat-chip"><span class="dot" style="background:var(--hard)"></span><span id="statHard">0</span> Hard</div>
+    <div class="stat-chip"><span class="dot" style="background:var(--accent3)"></span><span id="statSolved">0</span> Solved</div>
+  </div>
+
+  <!-- SPIN AREA -->
+  <div class="spin-area">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:0.6rem;width:100%;">
+      <div style="font-size:0.6rem;color:var(--muted);letter-spacing:0.2em;text-transform:uppercase;">// Difficulty</div>
+      <div class="filter-row">
+        <button class="filter-btn active" data-diff="All">All</button>
+        <button class="filter-btn" data-diff="Easy">Easy</button>
+        <button class="filter-btn" data-diff="Medium">Medium</button>
+        <button class="filter-btn" data-diff="Hard">Hard</button>
+      </div>
+      <div style="font-size:0.6rem;color:var(--muted);letter-spacing:0.2em;text-transform:uppercase;margin-top:0.4rem;">// Category</div>
+      <div class="filter-row" id="catFilters" style="margin-top:-0.5rem; flex-wrap: wrap; gap: 0.5rem;">
+        <button class="filter-btn cat-btn active" data-cat="All">All Topics</button>
+        <button class="filter-btn cat-btn" data-cat="Array">Array</button>
+        <button class="filter-btn cat-btn" data-cat="String">String</button>
+        <button class="filter-btn cat-btn" data-cat="BFS">BFS</button>
+        <button class="filter-btn cat-btn" data-cat="DFS">DFS</button>
+        <button class="filter-btn cat-btn" data-cat="Topological Sort">Topo Sort</button>
+        <button class="filter-btn cat-btn" data-cat="Dynamic Programming">DP</button>
+        <button class="filter-btn cat-btn" data-cat="Binary Search">Binary Search</button>
+        <button class="filter-btn cat-btn" data-cat="Sliding Window">Sliding Window</button>
+        <button class="filter-btn cat-btn" data-cat="Two Pointers">Two Pointers</button>
+        <button class="filter-btn cat-btn" data-cat="Backtracking">Backtracking</button>
+        <button class="filter-btn cat-btn" data-cat="Tree">Tree</button>
+        <button class="filter-btn cat-btn" data-cat="Heap">Heap</button>
+        <button class="filter-btn cat-btn" data-cat="Stack">Stack</button>
+        <button class="filter-btn cat-btn" data-cat="Graph">Graph</button>
+        <button class="filter-btn cat-btn" data-cat="Hash Map">Hash Map</button>
+        <button class="filter-btn cat-btn" data-cat="Linked List">Linked List</button>
+        <button class="filter-btn cat-btn" data-cat="Greedy">Greedy</button>
+      </div>
+    </div>
+    <button class="spin-btn" id="spinBtn">⚡ PICK RANDOM</button>
+
+    <!-- PICKED CARD -->
+    <div class="picked-card" id="pickedCard">
+      <div class="card-meta">
+        <span class="problem-num" id="cardNum">#0</span>
+        <span class="diff-badge" id="cardDiff">Easy</span>
+        <span class="cat-badge" id="cardCat">Array</span>
+      </div>
+      <div class="problem-title" id="cardTitle">Problem Title</div>
+      <div class="problem-desc" id="cardDesc">Description</div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+      <p style="font-size:0.6rem; color:var(--muted); margin-top:0.35rem;" id="progressText"></p>
+      <div class="card-actions" style="margin-top:1.25rem;">
+        <a class="btn-solve" id="cardLink" href="#" target="_blank">OPEN IN LEETCODE →</a>
+        <button class="btn-solved" id="markSolvedBtn">MARK SOLVED ✓</button>
+        <button class="btn-skip" id="skipBtn">SKIP →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEARCH + PROBLEM LIST -->
+  <div class="section-header">
+    <span class="section-title">All Problems</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="search-wrap">
+    <input class="search-input" id="searchInput" type="text" placeholder="// search problems..." />
+  </div>
+  <div class="problem-list" id="problemList"></div>
+
+  <!-- RECENT SOLVED -->
+  <div class="section-header">
+    <span class="section-title">Recently Solved</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="recent-list" id="recentList"></div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const problems = [
+  // ── BINARY SEARCH ──────────────────────────────────────────────────────
+  { id: 35,   title: "Search Insert Position",                     diff: "Easy",   cat: "Binary Search",       slug: "search-insert-position" },
+  { id: 74,   title: "Search a 2D Matrix",                         diff: "Medium", cat: "Binary Search",       slug: "search-a-2d-matrix" },
+  { id: 162,  title: "Find Peak Element",                          diff: "Medium", cat: "Binary Search",       slug: "find-peak-element" },
+  { id: 540,  title: "Single Element in Sorted Array",             diff: "Medium", cat: "Binary Search",       slug: "single-element-in-a-sorted-array" },
+  { id: 875,  title: "Koko Eating Bananas",                        diff: "Medium", cat: "Binary Search",       slug: "koko-eating-bananas" },
+  { id: 33,   title: "Search in Rotated Sorted Array",             diff: "Medium", cat: "Binary Search",       slug: "search-in-rotated-sorted-array" },
+  { id: 81,   title: "Search in Rotated Sorted Array II",          diff: "Medium", cat: "Binary Search",       slug: "search-in-rotated-sorted-array-ii" },
+  { id: 1011, title: "Capacity To Ship Packages",                  diff: "Medium", cat: "Binary Search",       slug: "capacity-to-ship-packages-within-d-days" },
+  { id: 1095, title: "Find in Mountain Array",                     diff: "Hard",   cat: "Binary Search",       slug: "find-in-mountain-array" },
+  { id: 4,    title: "Median of Two Sorted Arrays",                diff: "Hard",   cat: "Binary Search",       slug: "median-of-two-sorted-arrays" },
+
+  // ── SLIDING WINDOW ─────────────────────────────────────────────────────
+  { id: 3,    title: "Longest Substring Without Repeating Chars",  diff: "Medium", cat: "Sliding Window",      slug: "longest-substring-without-repeating-characters" },
+  { id: 209,  title: "Minimum Size Subarray Sum",                  diff: "Medium", cat: "Sliding Window",      slug: "minimum-size-subarray-sum" },
+  { id: 643,  title: "Maximum Average Subarray I",                 diff: "Easy",   cat: "Sliding Window",      slug: "maximum-average-subarray-i" },
+  { id: 1984, title: "Min Difference Between Highest and Lowest",  diff: "Easy",   cat: "Sliding Window",      slug: "minimum-difference-between-highest-and-lowest-of-k-scores" },
+  { id: 2958, title: "Length of Longest Subarray With at Most K",  diff: "Medium", cat: "Sliding Window",      slug: "length-of-longest-subarray-with-at-most-k-frequency" },
+  { id: 239,  title: "Sliding Window Maximum",                     diff: "Hard",   cat: "Sliding Window",      slug: "sliding-window-maximum" },
+  { id: 658,  title: "Find K Closest Elements",                    diff: "Medium", cat: "Sliding Window",      slug: "find-k-closest-elements" },
+  { id: 121,  title: "Best Time to Buy and Sell Stock",            diff: "Easy",   cat: "Sliding Window",      slug: "best-time-to-buy-and-sell-stock" },
+  { id: 76,   title: "Minimum Window Substring",                   diff: "Hard",   cat: "Sliding Window",      slug: "minimum-window-substring" },
+
+  // ── PREFIX SUM ─────────────────────────────────────────────────────────
+  { id: 1480, title: "Running Sum of 1d Array",                    diff: "Easy",   cat: "Prefix Sum",          slug: "running-sum-of-1d-array" },
+  { id: 724,  title: "Find Pivot Index",                           diff: "Easy",   cat: "Prefix Sum",          slug: "find-pivot-index" },
+  { id: 238,  title: "Product of Array Except Self",               diff: "Medium", cat: "Prefix Sum",          slug: "product-of-array-except-self" },
+  { id: 525,  title: "Contiguous Array",                           diff: "Medium", cat: "Prefix Sum",          slug: "contiguous-array" },
+  { id: 560,  title: "Subarray Sum Equals K",                      diff: "Medium", cat: "Prefix Sum",          slug: "subarray-sum-equals-k" },
+
+  // ── TWO POINTERS ───────────────────────────────────────────────────────
+  { id: 88,   title: "Merge Sorted Array",                         diff: "Easy",   cat: "Two Pointers",        slug: "merge-sorted-array" },
+  { id: 167,  title: "Two Sum II",                                 diff: "Medium", cat: "Two Pointers",        slug: "two-sum-ii-input-array-is-sorted" },
+  { id: 283,  title: "Move Zeroes",                                diff: "Easy",   cat: "Two Pointers",        slug: "move-zeroes" },
+  { id: 15,   title: "3Sum",                                       diff: "Medium", cat: "Two Pointers",        slug: "3sum" },
+  { id: 125,  title: "Valid Palindrome",                           diff: "Easy",   cat: "Two Pointers",        slug: "valid-palindrome" },
+  { id: 11,   title: "Container With Most Water",                  diff: "Medium", cat: "Two Pointers",        slug: "container-with-most-water" },
+  { id: 19,   title: "Remove Nth Node From End of List",           diff: "Medium", cat: "Two Pointers",        slug: "remove-nth-node-from-end-of-list" },
+  { id: 680,  title: "Valid Palindrome II",                        diff: "Easy",   cat: "Two Pointers",        slug: "valid-palindrome-ii" },
+  { id: 26,   title: "Remove Duplicates from Sorted Array",        diff: "Easy",   cat: "Two Pointers",        slug: "remove-duplicates-from-sorted-array" },
+  { id: 27,   title: "Remove Element",                             diff: "Easy",   cat: "Two Pointers",        slug: "remove-element" },
+  { id: 42,   title: "Trapping Rain Water",                        diff: "Hard",   cat: "Two Pointers",        slug: "trapping-rain-water" },
+
+  // ── LINKED LIST ────────────────────────────────────────────────────────
+  { id: 21,   title: "Merge Two Sorted Lists",                     diff: "Easy",   cat: "Linked List",         slug: "merge-two-sorted-lists" },
+  { id: 25,   title: "Reverse Nodes in k-Group",                   diff: "Hard",   cat: "Linked List",         slug: "reverse-nodes-in-k-group" },
+  { id: 61,   title: "Rotate List",                                diff: "Medium", cat: "Linked List",         slug: "rotate-list" },
+  { id: 141,  title: "Linked List Cycle",                          diff: "Easy",   cat: "Linked List",         slug: "linked-list-cycle" },
+  { id: 160,  title: "Intersection of Two Linked Lists",           diff: "Easy",   cat: "Linked List",         slug: "intersection-of-two-linked-lists" },
+  { id: 234,  title: "Palindrome Linked List",                     diff: "Easy",   cat: "Linked List",         slug: "palindrome-linked-list" },
+  { id: 206,  title: "Reverse Linked List",                        diff: "Easy",   cat: "Linked List",         slug: "reverse-linked-list" },
+  { id: 143,  title: "Reorder List",                               diff: "Medium", cat: "Linked List",         slug: "reorder-list" },
+  { id: 83,   title: "Remove Duplicates from Sorted List",         diff: "Easy",   cat: "Linked List",         slug: "remove-duplicates-from-sorted-list" },
+  { id: 203,  title: "Remove Linked List Elements",                diff: "Easy",   cat: "Linked List",         slug: "remove-linked-list-elements" },
+  { id: 2487, title: "Remove Nodes From Linked List",              diff: "Medium", cat: "Linked List",         slug: "remove-nodes-from-linked-list" },
+  { id: 23,   title: "Merge k Sorted Lists",                       diff: "Hard",   cat: "Linked List",         slug: "merge-k-sorted-lists" },
+
+  // ── STACK ──────────────────────────────────────────────────────────────
+  { id: 20,   title: "Valid Parentheses",                          diff: "Easy",   cat: "Stack",               slug: "valid-parentheses" },
+  { id: 150,  title: "Evaluate Reverse Polish Notation",           diff: "Medium", cat: "Stack",               slug: "evaluate-reverse-polish-notation" },
+  { id: 735,  title: "Asteroid Collision",                         diff: "Medium", cat: "Stack",               slug: "asteroid-collision" },
+  { id: 946,  title: "Validate Stack Sequences",                   diff: "Medium", cat: "Stack",               slug: "validate-stack-sequences" },
+  { id: 682,  title: "Baseball Game",                              diff: "Easy",   cat: "Stack",               slug: "baseball-game" },
+  { id: 1544, title: "Make The String Great",                      diff: "Easy",   cat: "Stack",               slug: "make-the-string-great" },
+  { id: 232,  title: "Implement Queue using Stacks",               diff: "Easy",   cat: "Stack",               slug: "implement-queue-using-stacks" },
+  { id: 155,  title: "Min Stack",                                  diff: "Medium", cat: "Stack",               slug: "min-stack" },
+  { id: 84,   title: "Largest Rectangle in Histogram",             diff: "Hard",   cat: "Stack",               slug: "largest-rectangle-in-histogram" },
+  { id: 85,   title: "Maximal Rectangle",                          diff: "Hard",   cat: "Stack",               slug: "maximal-rectangle" },
+
+  // ── HEAP ───────────────────────────────────────────────────────────────
+  { id: 703,  title: "Kth Largest Element in a Stream",            diff: "Easy",   cat: "Heap",                slug: "kth-largest-element-in-a-stream" },
+  { id: 973,  title: "K Closest Points to Origin",                 diff: "Medium", cat: "Heap",                slug: "k-closest-points-to-origin" },
+  { id: 621,  title: "Task Scheduler",                             diff: "Medium", cat: "Heap",                slug: "task-scheduler" },
+  { id: 767,  title: "Reorganize String",                          diff: "Medium", cat: "Heap",                slug: "reorganize-string" },
+  { id: 1046, title: "Last Stone Weight",                          diff: "Easy",   cat: "Heap",                slug: "last-stone-weight" },
+  { id: 2558, title: "Take Gifts From the Richest Pile",           diff: "Easy",   cat: "Heap",                slug: "take-gifts-from-the-richest-pile" },
+  { id: 215,  title: "Kth Largest Element in an Array",            diff: "Medium", cat: "Heap",                slug: "kth-largest-element-in-an-array" },
+  { id: 295,  title: "Find Median from Data Stream",               diff: "Hard",   cat: "Heap",                slug: "find-median-from-data-stream" },
+
+  // ── BACKTRACKING ───────────────────────────────────────────────────────
+  { id: 39,   title: "Combination Sum",                            diff: "Medium", cat: "Backtracking",        slug: "combination-sum" },
+  { id: 40,   title: "Combination Sum II",                         diff: "Medium", cat: "Backtracking",        slug: "combination-sum-ii" },
+  { id: 46,   title: "Permutations",                               diff: "Medium", cat: "Backtracking",        slug: "permutations" },
+  { id: 77,   title: "Combinations",                               diff: "Medium", cat: "Backtracking",        slug: "combinations" },
+  { id: 78,   title: "Subsets",                                    diff: "Medium", cat: "Backtracking",        slug: "subsets" },
+  { id: 90,   title: "Subsets II",                                 diff: "Medium", cat: "Backtracking",        slug: "subsets-ii" },
+  { id: 22,   title: "Generate Parentheses",                       diff: "Medium", cat: "Backtracking",        slug: "generate-parentheses" },
+  { id: 51,   title: "N-Queens",                                   diff: "Hard",   cat: "Backtracking",        slug: "n-queens" },
+  { id: 79,   title: "Word Search",                                diff: "Medium", cat: "Backtracking",        slug: "word-search" },
+  { id: 131,  title: "Palindrome Partitioning",                    diff: "Medium", cat: "Backtracking",        slug: "palindrome-partitioning" },
+  { id: 37,   title: "Sudoku Solver",                              diff: "Hard",   cat: "Backtracking",        slug: "sudoku-solver" },
+  { id: 212,  title: "Word Search II",                             diff: "Hard",   cat: "Backtracking",        slug: "word-search-ii" },
+
+  // ── TREE ───────────────────────────────────────────────────────────────
+  { id: 94,   title: "Binary Tree Inorder Traversal",              diff: "Easy",   cat: "Tree",                slug: "binary-tree-inorder-traversal" },
+  { id: 104,  title: "Maximum Depth of Binary Tree",               diff: "Easy",   cat: "Tree",                slug: "maximum-depth-of-binary-tree" },
+  { id: 110,  title: "Balanced Binary Tree",                       diff: "Easy",   cat: "Tree",                slug: "balanced-binary-tree" },
+  { id: 226,  title: "Invert Binary Tree",                         diff: "Easy",   cat: "Tree",                slug: "invert-binary-tree" },
+  { id: 543,  title: "Diameter of Binary Tree",                    diff: "Easy",   cat: "Tree",                slug: "diameter-of-binary-tree" },
+  { id: 572,  title: "Subtree of Another Tree",                    diff: "Easy",   cat: "Tree",                slug: "subtree-of-another-tree" },
+  { id: 102,  title: "Binary Tree Level Order Traversal",          diff: "Medium", cat: "Tree",                slug: "binary-tree-level-order-traversal" },
+  { id: 112,  title: "Path Sum",                                   diff: "Easy",   cat: "Tree",                slug: "path-sum" },
+  { id: 100,  title: "Same Tree",                                  diff: "Easy",   cat: "Tree",                slug: "same-tree" },
+  { id: 101,  title: "Symmetric Tree",                             diff: "Easy",   cat: "Tree",                slug: "symmetric-tree" },
+  { id: 108,  title: "Convert Sorted Array to BST",                diff: "Easy",   cat: "Tree",                slug: "convert-sorted-array-to-binary-search-tree" },
+  { id: 111,  title: "Minimum Depth of Binary Tree",               diff: "Easy",   cat: "Tree",                slug: "minimum-depth-of-binary-tree" },
+  { id: 230,  title: "Kth Smallest Element in a BST",              diff: "Medium", cat: "Tree",                slug: "kth-smallest-element-in-a-bst" },
+  { id: 235,  title: "Lowest Common Ancestor of BST",              diff: "Medium", cat: "Tree",                slug: "lowest-common-ancestor-of-a-binary-search-tree" },
+  { id: 236,  title: "Lowest Common Ancestor of Binary Tree",      diff: "Medium", cat: "Tree",                slug: "lowest-common-ancestor-of-a-binary-tree" },
+  { id: 124,  title: "Binary Tree Maximum Path Sum",               diff: "Hard",   cat: "Tree",                slug: "binary-tree-maximum-path-sum" },
+  { id: 297,  title: "Serialize and Deserialize Binary Tree",      diff: "Hard",   cat: "Tree",                slug: "serialize-and-deserialize-binary-tree" },
+
+  // ── BFS ────────────────────────────────────────────────────────────────
+  { id: 107,  title: "Binary Tree Level Order Traversal II",       diff: "Medium", cat: "BFS",                 slug: "binary-tree-level-order-traversal-ii" },
+  { id: 127,  title: "Word Ladder",                                diff: "Hard",   cat: "BFS",                 slug: "word-ladder" },
+  { id: 126,  title: "Word Ladder II",                             diff: "Hard",   cat: "BFS",                 slug: "word-ladder-ii" },
+  { id: 199,  title: "Binary Tree Right Side View",                diff: "Medium", cat: "BFS",                 slug: "binary-tree-right-side-view" },
+  { id: 200,  title: "Number of Islands",                          diff: "Medium", cat: "BFS",                 slug: "number-of-islands" },
+  { id: 286,  title: "Walls and Gates",                            diff: "Medium", cat: "BFS",                 slug: "walls-and-gates" },
+  { id: 429,  title: "N-ary Tree Level Order Traversal",           diff: "Medium", cat: "BFS",                 slug: "n-ary-tree-level-order-traversal" },
+  { id: 542,  title: "01 Matrix",                                  diff: "Medium", cat: "BFS",                 slug: "01-matrix" },
+  { id: 637,  title: "Average of Levels in Binary Tree",           diff: "Easy",   cat: "BFS",                 slug: "average-of-levels-in-binary-tree" },
+  { id: 752,  title: "Open the Lock",                              diff: "Medium", cat: "BFS",                 slug: "open-the-lock" },
+  { id: 994,  title: "Rotting Oranges",                            diff: "Medium", cat: "BFS",                 slug: "rotting-oranges" },
+  { id: 1091, title: "Shortest Path in Binary Matrix",             diff: "Medium", cat: "BFS",                 slug: "shortest-path-in-binary-matrix" },
+  { id: 1162, title: "As Far from Land as Possible",               diff: "Medium", cat: "BFS",                 slug: "as-far-from-land-as-possible" },
+  { id: 1926, title: "Nearest Exit from Entrance in Maze",         diff: "Medium", cat: "BFS",                 slug: "nearest-exit-from-entrance-in-maze" },
+  { id: 317,  title: "Shortest Distance from All Buildings",       diff: "Hard",   cat: "BFS",                 slug: "shortest-distance-from-all-buildings" },
+
+  // ── DFS ────────────────────────────────────────────────────────────────
+  { id: 98,   title: "Validate Binary Search Tree",                diff: "Medium", cat: "DFS",                 slug: "validate-binary-search-tree" },
+  { id: 113,  title: "Path Sum II",                                diff: "Medium", cat: "DFS",                 slug: "path-sum-ii" },
+  { id: 129,  title: "Sum Root to Leaf Numbers",                   diff: "Medium", cat: "DFS",                 slug: "sum-root-to-leaf-numbers" },
+  { id: 130,  title: "Surrounded Regions",                         diff: "Medium", cat: "DFS",                 slug: "surrounded-regions" },
+  { id: 257,  title: "Binary Tree Paths",                          diff: "Easy",   cat: "DFS",                 slug: "binary-tree-paths" },
+  { id: 323,  title: "Number of Connected Components in Graph",    diff: "Medium", cat: "DFS",                 slug: "number-of-connected-components-in-an-undirected-graph" },
+  { id: 386,  title: "Lexicographical Numbers",                    diff: "Medium", cat: "DFS",                 slug: "lexicographical-numbers" },
+  { id: 417,  title: "Pacific Atlantic Water Flow",                diff: "Medium", cat: "DFS",                 slug: "pacific-atlantic-water-flow" },
+  { id: 463,  title: "Island Perimeter",                           diff: "Easy",   cat: "DFS",                 slug: "island-perimeter" },
+  { id: 547,  title: "Number of Provinces",                        diff: "Medium", cat: "DFS",                 slug: "number-of-provinces" },
+  { id: 695,  title: "Max Area of Island",                         diff: "Medium", cat: "DFS",                 slug: "max-area-of-island" },
+  { id: 733,  title: "Flood Fill",                                 diff: "Easy",   cat: "DFS",                 slug: "flood-fill" },
+  { id: 797,  title: "All Paths From Source to Target",            diff: "Medium", cat: "DFS",                 slug: "all-paths-from-source-to-target" },
+  { id: 1020, title: "Number of Enclaves",                         diff: "Medium", cat: "DFS",                 slug: "number-of-enclaves" },
+  { id: 1254, title: "Number of Closed Islands",                   diff: "Medium", cat: "DFS",                 slug: "number-of-closed-islands" },
+
+  // ── TOPOLOGICAL SORT ───────────────────────────────────────────────────
+  { id: 207,  title: "Course Schedule",                            diff: "Medium", cat: "Topological Sort",    slug: "course-schedule" },
+  { id: 210,  title: "Course Schedule II",                         diff: "Medium", cat: "Topological Sort",    slug: "course-schedule-ii" },
+  { id: 269,  title: "Alien Dictionary",                           diff: "Hard",   cat: "Topological Sort",    slug: "alien-dictionary" },
+  { id: 310,  title: "Minimum Height Trees",                       diff: "Medium", cat: "Topological Sort",    slug: "minimum-height-trees" },
+  { id: 444,  title: "Sequence Reconstruction",                    diff: "Medium", cat: "Topological Sort",    slug: "sequence-reconstruction" },
+  { id: 630,  title: "Course Schedule III",                        diff: "Hard",   cat: "Topological Sort",    slug: "course-schedule-iii" },
+  { id: 802,  title: "Find Eventual Safe States",                  diff: "Medium", cat: "Topological Sort",    slug: "find-eventual-safe-states" },
+  { id: 1136, title: "Parallel Courses",                           diff: "Medium", cat: "Topological Sort",    slug: "parallel-courses" },
+  { id: 1203, title: "Sort Items by Groups Respecting Dependencies",diff: "Hard",  cat: "Topological Sort",    slug: "sort-items-by-groups-respecting-dependencies" },
+  { id: 2115, title: "Find All Possible Recipes from Given Supplies",diff:"Medium",cat: "Topological Sort",    slug: "find-all-possible-recipes-from-given-supplies" },
+  { id: 2360, title: "Longest Cycle in a Graph",                   diff: "Hard",   cat: "Topological Sort",    slug: "longest-cycle-in-a-graph" },
+
+  // ── GRAPH ──────────────────────────────────────────────────────────────
+  { id: 133,  title: "Clone Graph",                                diff: "Medium", cat: "Graph",               slug: "clone-graph" },
+  { id: 261,  title: "Graph Valid Tree",                           diff: "Medium", cat: "Graph",               slug: "graph-valid-tree" },
+  { id: 399,  title: "Evaluate Division",                          diff: "Medium", cat: "Graph",               slug: "evaluate-division" },
+  { id: 684,  title: "Redundant Connection",                       diff: "Medium", cat: "Graph",               slug: "redundant-connection" },
+  { id: 743,  title: "Network Delay Time",                         diff: "Medium", cat: "Graph",               slug: "network-delay-time" },
+  { id: 785,  title: "Is Graph Bipartite?",                        diff: "Medium", cat: "Graph",               slug: "is-graph-bipartite" },
+
+  // ── DYNAMIC PROGRAMMING ────────────────────────────────────────────────
+  { id: 70,   title: "Climbing Stairs",                            diff: "Easy",   cat: "Dynamic Programming", slug: "climbing-stairs" },
+  { id: 198,  title: "House Robber",                               diff: "Medium", cat: "Dynamic Programming", slug: "house-robber" },
+  { id: 213,  title: "House Robber II",                            diff: "Medium", cat: "Dynamic Programming", slug: "house-robber-ii" },
+  { id: 300,  title: "Longest Increasing Subsequence",             diff: "Medium", cat: "Dynamic Programming", slug: "longest-increasing-subsequence" },
+  { id: 322,  title: "Coin Change",                                diff: "Medium", cat: "Dynamic Programming", slug: "coin-change" },
+  { id: 416,  title: "Partition Equal Subset Sum",                 diff: "Medium", cat: "Dynamic Programming", slug: "partition-equal-subset-sum" },
+  { id: 5,    title: "Longest Palindromic Substring",              diff: "Medium", cat: "Dynamic Programming", slug: "longest-palindromic-substring" },
+  { id: 72,   title: "Edit Distance",                              diff: "Medium", cat: "Dynamic Programming", slug: "edit-distance" },
+  { id: 1143, title: "Longest Common Subsequence",                 diff: "Medium", cat: "Dynamic Programming", slug: "longest-common-subsequence" },
+  { id: 746,  title: "Min Cost Climbing Stairs",                   diff: "Easy",   cat: "Dynamic Programming", slug: "min-cost-climbing-stairs" },
+  { id: 312,  title: "Burst Balloons",                             diff: "Hard",   cat: "Dynamic Programming", slug: "burst-balloons" },
+  { id: 10,   title: "Regular Expression Matching",                diff: "Hard",   cat: "Dynamic Programming", slug: "regular-expression-matching" },
+  { id: 32,   title: "Longest Valid Parentheses",                  diff: "Hard",   cat: "Dynamic Programming", slug: "longest-valid-parentheses" },
+  { id: 44,   title: "Wildcard Matching",                          diff: "Hard",   cat: "Dynamic Programming", slug: "wildcard-matching" },
+  { id: 188,  title: "Best Time to Buy and Sell Stock IV",         diff: "Hard",   cat: "Dynamic Programming", slug: "best-time-to-buy-and-sell-stock-iv" },
+
+  // ── STRING ─────────────────────────────────────────────────────────────
+  { id: 14,   title: "Longest Common Prefix",                      diff: "Easy",   cat: "String",              slug: "longest-common-prefix" },
+  { id: 28,   title: "Find Index of First Occurrence in String",   diff: "Easy",   cat: "String",              slug: "find-the-index-of-the-first-occurrence-in-a-string" },
+  { id: 58,   title: "Length of Last Word",                        diff: "Easy",   cat: "String",              slug: "length-of-last-word" },
+  { id: 151,  title: "Reverse Words in a String",                  diff: "Medium", cat: "String",              slug: "reverse-words-in-a-string" },
+  { id: 205,  title: "Isomorphic Strings",                         diff: "Easy",   cat: "String",              slug: "isomorphic-strings" },
+  { id: 242,  title: "Valid Anagram",                              diff: "Easy",   cat: "String",              slug: "valid-anagram" },
+  { id: 8,    title: "String to Integer (atoi)",                   diff: "Medium", cat: "String",              slug: "string-to-integer-atoi" },
+  { id: 6,    title: "Zigzag Conversion",                          diff: "Medium", cat: "String",              slug: "zigzag-conversion" },
+  { id: 459,  title: "Repeated Substring Pattern",                 diff: "Easy",   cat: "String",              slug: "repeated-substring-pattern" },
+  { id: 394,  title: "Decode String",                              diff: "Medium", cat: "String",              slug: "decode-string" },
+  { id: 344,  title: "Reverse String",                             diff: "Easy",   cat: "String",              slug: "reverse-string" },
+  { id: 345,  title: "Reverse Vowels of a String",                 diff: "Easy",   cat: "String",              slug: "reverse-vowels-of-a-string" },
+  { id: 387,  title: "First Unique Character in a String",         diff: "Easy",   cat: "String",              slug: "first-unique-character-in-a-string" },
+  { id: 415,  title: "Add Strings",                                diff: "Easy",   cat: "String",              slug: "add-strings" },
+  { id: 443,  title: "String Compression",                         diff: "Medium", cat: "String",              slug: "string-compression" },
+  { id: 520,  title: "Detect Capital",                             diff: "Easy",   cat: "String",              slug: "detect-capital" },
+  { id: 541,  title: "Reverse String II",                          diff: "Easy",   cat: "String",              slug: "reverse-string-ii" },
+  { id: 557,  title: "Reverse Words in a String III",              diff: "Easy",   cat: "String",              slug: "reverse-words-in-a-string-iii" },
+  { id: 696,  title: "Count Binary Substrings",                    diff: "Easy",   cat: "String",              slug: "count-binary-substrings" },
+  { id: 1021, title: "Remove Outermost Parentheses",               diff: "Easy",   cat: "String",              slug: "remove-outermost-parentheses" },
+  { id: 1108, title: "Defanging an IP Address",                    diff: "Easy",   cat: "String",              slug: "defanging-an-ip-address" },
+
+  // ── ARRAY — EASY & BASIC (40+) ─────────────────────────────────────────
+  { id: 1,    title: "Two Sum",                                    diff: "Easy",   cat: "Array",               slug: "two-sum" },
+  { id: 66,   title: "Plus One",                                   diff: "Easy",   cat: "Array",               slug: "plus-one" },
+  { id: 118,  title: "Pascal's Triangle",                          diff: "Easy",   cat: "Array",               slug: "pascals-triangle" },
+  { id: 119,  title: "Pascal's Triangle II",                       diff: "Easy",   cat: "Array",               slug: "pascals-triangle-ii" },
+  { id: 169,  title: "Majority Element",                           diff: "Easy",   cat: "Array",               slug: "majority-element" },
+  { id: 217,  title: "Contains Duplicate",                         diff: "Easy",   cat: "Array",               slug: "contains-duplicate" },
+  { id: 219,  title: "Contains Duplicate II",                      diff: "Easy",   cat: "Array",               slug: "contains-duplicate-ii" },
+  { id: 268,  title: "Missing Number",                             diff: "Easy",   cat: "Array",               slug: "missing-number" },
+  { id: 349,  title: "Intersection of Two Arrays",                 diff: "Easy",   cat: "Array",               slug: "intersection-of-two-arrays" },
+  { id: 350,  title: "Intersection of Two Arrays II",              diff: "Easy",   cat: "Array",               slug: "intersection-of-two-arrays-ii" },
+  { id: 414,  title: "Third Maximum Number",                       diff: "Easy",   cat: "Array",               slug: "third-maximum-number" },
+  { id: 448,  title: "Find All Numbers Disappeared in an Array",   diff: "Easy",   cat: "Array",               slug: "find-all-numbers-disappeared-in-an-array" },
+  { id: 485,  title: "Max Consecutive Ones",                       diff: "Easy",   cat: "Array",               slug: "max-consecutive-ones" },
+  { id: 566,  title: "Reshape the Matrix",                         diff: "Easy",   cat: "Array",               slug: "reshape-the-matrix" },
+  { id: 605,  title: "Can Place Flowers",                          diff: "Easy",   cat: "Array",               slug: "can-place-flowers" },
+  { id: 661,  title: "Image Smoother",                             diff: "Easy",   cat: "Array",               slug: "image-smoother" },
+  { id: 674,  title: "Longest Continuous Increasing Subsequence",  diff: "Easy",   cat: "Array",               slug: "longest-continuous-increasing-subsequence" },
+  { id: 704,  title: "Binary Search",                              diff: "Easy",   cat: "Array",               slug: "binary-search" },
+  { id: 766,  title: "Toeplitz Matrix",                            diff: "Easy",   cat: "Array",               slug: "toeplitz-matrix" },
+  { id: 832,  title: "Flipping an Image",                          diff: "Easy",   cat: "Array",               slug: "flipping-an-image" },
+  { id: 867,  title: "Transpose Matrix",                           diff: "Easy",   cat: "Array",               slug: "transpose-matrix" },
+  { id: 896,  title: "Monotonic Array",                            diff: "Easy",   cat: "Array",               slug: "monotonic-array" },
+  { id: 905,  title: "Sort Array By Parity",                       diff: "Easy",   cat: "Array",               slug: "sort-array-by-parity" },
+  { id: 941,  title: "Valid Mountain Array",                       diff: "Easy",   cat: "Array",               slug: "valid-mountain-array" },
+  { id: 977,  title: "Squares of a Sorted Array",                  diff: "Easy",   cat: "Array",               slug: "squares-of-a-sorted-array" },
+  { id: 1002, title: "Find Common Characters",                     diff: "Easy",   cat: "Array",               slug: "find-common-characters" },
+  { id: 1089, title: "Duplicate Zeros",                            diff: "Easy",   cat: "Array",               slug: "duplicate-zeros" },
+  { id: 1295, title: "Find Numbers with Even Number of Digits",    diff: "Easy",   cat: "Array",               slug: "find-numbers-with-even-number-of-digits" },
+  { id: 1346, title: "Check If N and Its Double Exist",            diff: "Easy",   cat: "Array",               slug: "check-if-n-and-its-double-exist" },
+  { id: 1380, title: "Lucky Numbers in a Matrix",                  diff: "Easy",   cat: "Array",               slug: "lucky-numbers-in-a-matrix" },
+  { id: 1431, title: "Kids With the Greatest Number of Candies",   diff: "Easy",   cat: "Array",               slug: "kids-with-the-greatest-number-of-candies" },
+  { id: 1470, title: "Shuffle the Array",                          diff: "Easy",   cat: "Array",               slug: "shuffle-the-array" },
+  { id: 1491, title: "Average Salary Excluding Min and Max",       diff: "Easy",   cat: "Array",               slug: "average-salary-excluding-the-minimum-and-maximum-salary" },
+  { id: 1512, title: "Number of Good Pairs",                       diff: "Easy",   cat: "Array",               slug: "number-of-good-pairs" },
+  { id: 1672, title: "Richest Customer Wealth",                    diff: "Easy",   cat: "Array",               slug: "richest-customer-wealth" },
+  { id: 1720, title: "Decode XORed Array",                         diff: "Easy",   cat: "Array",               slug: "decode-xored-array" },
+  { id: 1732, title: "Find the Highest Altitude",                  diff: "Easy",   cat: "Array",               slug: "find-the-highest-altitude" },
+  { id: 1920, title: "Build Array from Permutation",               diff: "Easy",   cat: "Array",               slug: "build-array-from-permutation" },
+  { id: 1929, title: "Concatenation of Array",                     diff: "Easy",   cat: "Array",               slug: "concatenation-of-array" },
+  { id: 2011, title: "Final Value of Variable After Operations",   diff: "Easy",   cat: "Array",               slug: "final-value-of-variable-after-performing-operations" },
+  { id: 41,   title: "First Missing Positive",                     diff: "Hard",   cat: "Array",               slug: "first-missing-positive" },
+  { id: 54,   title: "Spiral Matrix",                              diff: "Medium", cat: "Array",               slug: "spiral-matrix" },
+  { id: 48,   title: "Rotate Image",                               diff: "Medium", cat: "Array",               slug: "rotate-image" },
+  { id: 73,   title: "Set Matrix Zeroes",                          diff: "Medium", cat: "Array",               slug: "set-matrix-zeroes" },
+
+  // ── HASH MAP ───────────────────────────────────────────────────────────
+  { id: 9,    title: "Palindrome Number",                          diff: "Easy",   cat: "Hash Map",            slug: "palindrome-number" },
+  { id: 13,   title: "Roman to Integer",                           diff: "Easy",   cat: "Hash Map",            slug: "roman-to-integer" },
+  { id: 202,  title: "Happy Number",                               diff: "Easy",   cat: "Hash Map",            slug: "happy-number" },
+  { id: 383,  title: "Ransom Note",                                diff: "Easy",   cat: "Hash Map",            slug: "ransom-note" },
+  { id: 389,  title: "Find the Difference",                        diff: "Easy",   cat: "Hash Map",            slug: "find-the-difference" },
+  { id: 496,  title: "Next Greater Element I",                     diff: "Easy",   cat: "Hash Map",            slug: "next-greater-element-i" },
+  { id: 36,   title: "Valid Sudoku",                               diff: "Medium", cat: "Hash Map",            slug: "valid-sudoku" },
+  { id: 49,   title: "Group Anagrams",                             diff: "Medium", cat: "Hash Map",            slug: "group-anagrams" },
+
+  // ── MATH ───────────────────────────────────────────────────────────────
+  { id: 50,   title: "Pow(x, n)",                                  diff: "Medium", cat: "Math",                slug: "powx-n" },
+  { id: 69,   title: "Sqrt(x)",                                    diff: "Easy",   cat: "Math",                slug: "sqrtx" },
+  { id: 171,  title: "Excel Sheet Column Number",                  diff: "Easy",   cat: "Math",                slug: "excel-sheet-column-number" },
+  { id: 390,  title: "Elimination Game",                           diff: "Medium", cat: "Math",                slug: "elimination-game" },
+
+  // ── BIT MANIPULATION ───────────────────────────────────────────────────
+  { id: 67,   title: "Add Binary",                                 diff: "Easy",   cat: "Bit Manipulation",    slug: "add-binary" },
+  { id: 136,  title: "Single Number",                              diff: "Easy",   cat: "Bit Manipulation",    slug: "single-number" },
+  { id: 190,  title: "Reverse Bits",                               diff: "Easy",   cat: "Bit Manipulation",    slug: "reverse-bits" },
+  { id: 191,  title: "Number of 1 Bits",                           diff: "Easy",   cat: "Bit Manipulation",    slug: "number-of-1-bits" },
+  { id: 231,  title: "Power of Two",                               diff: "Easy",   cat: "Bit Manipulation",    slug: "power-of-two" },
+  { id: 1863, title: "Sum of All Subset XOR Totals",               diff: "Easy",   cat: "Bit Manipulation",    slug: "sum-of-all-subset-xor-totals" },
+
+  // ── SORTING ────────────────────────────────────────────────────────────
+  { id: 148,  title: "Sort List",                                  diff: "Medium", cat: "Sorting",             slug: "sort-list" },
+  { id: 912,  title: "Sort an Array",                              diff: "Medium", cat: "Sorting",             slug: "sort-an-array" },
+  { id: 56,   title: "Merge Intervals",                            diff: "Medium", cat: "Sorting",             slug: "merge-intervals" },
+  { id: 57,   title: "Insert Interval",                            diff: "Medium", cat: "Sorting",             slug: "insert-interval" },
+
+  // ── GREEDY ────────────────────────────────────────────────────────────
+  { id: 122,  title: "Best Time to Buy and Sell Stock II",         diff: "Medium", cat: "Greedy",              slug: "best-time-to-buy-and-sell-stock-ii" },
+  { id: 252,  title: "Meeting Rooms",                              diff: "Easy",   cat: "Greedy",              slug: "meeting-rooms" },
+  { id: 455,  title: "Assign Cookies",                             diff: "Easy",   cat: "Greedy",              slug: "assign-cookies" },
+  { id: 860,  title: "Lemonade Change",                            diff: "Easy",   cat: "Greedy",              slug: "lemonade-change" },
+  { id: 55,   title: "Jump Game",                                  diff: "Medium", cat: "Greedy",              slug: "jump-game" },
+  { id: 45,   title: "Jump Game II",                               diff: "Medium", cat: "Greedy",              slug: "jump-game-ii" },
+  { id: 135,  title: "Candy",                                      diff: "Hard",   cat: "Greedy",              slug: "candy" },
+];
+
+// Deduplicate by id+title
+const seen = new Set();
+const uniqueProblems = problems.filter(p => {
+  const key = `${p.id}-${p.title}`;
+  if (seen.has(key)) return false;
+  seen.add(key); return true;
+});
+
+// ─── STATE ──────────────────────────────────────────────────────────────────
+let solved = JSON.parse(localStorage.getItem('lc_solved') || '{}');
+let recentSolved = JSON.parse(localStorage.getItem('lc_recent') || '[]');
+let currentPicked = null;
+let activeDiff = 'All';
+let activeCat = 'All';
+let searchQuery = '';
+
+// ─── HELPERS ────────────────────────────────────────────────────────────────
+function saveState() {
+  localStorage.setItem('lc_solved', JSON.stringify(solved));
+  localStorage.setItem('lc_recent', JSON.stringify(recentSolved));
+}
+
+function showToast(msg, color = 'var(--easy)') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = color;
+  t.style.color = color;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function timeAgo(ts) {
+  const diff = (Date.now() - ts) / 1000;
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.floor(diff/60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff/3600) + 'h ago';
+  return Math.floor(diff/86400) + 'd ago';
+}
+
+function updateStats() {
+  const total = uniqueProblems.length;
+  const easy = uniqueProblems.filter(p => p.diff === 'Easy').length;
+  const med = uniqueProblems.filter(p => p.diff === 'Medium').length;
+  const hard = uniqueProblems.filter(p => p.diff === 'Hard').length;
+  const solvedCount = Object.keys(solved).filter(k => solved[k]).length;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statEasy').textContent = easy;
+  document.getElementById('statMed').textContent = med;
+  document.getElementById('statHard').textContent = hard;
+  document.getElementById('statSolved').textContent = solvedCount;
+
+  // Progress
+  const pct = Math.round(solvedCount / total * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `${solvedCount}/${total} solved (${pct}%)`;
+}
+
+// ─── SPIN ────────────────────────────────────────────────────────────────────
+function pickRandom() {
+  let pool = uniqueProblems;
+  if (activeDiff !== 'All') pool = pool.filter(p => p.diff === activeDiff);
+  if (activeCat !== 'All') pool = pool.filter(p => p.cat === activeCat);
+  if (pool.length === 0) { showToast('No problems in this filter!', 'var(--hard)'); return; }
+
+  const btn = document.getElementById('spinBtn');
+  btn.classList.add('spinning');
+  btn.textContent = '🎲 PICKING...';
+
+  let ticks = 0;
+  const interval = setInterval(() => {
+    const rand = pool[Math.floor(Math.random() * pool.length)];
+    document.getElementById('cardTitle').textContent = rand.title;
+    ticks++;
+    if (ticks > 12) {
+      clearInterval(interval);
+      btn.classList.remove('spinning');
+      btn.textContent = '⚡ PICK RANDOM';
+      currentPicked = rand;
+      showCard(rand);
+    }
+  }, 60);
+}
+
+function showCard(p) {
+  const card = document.getElementById('pickedCard');
+  card.classList.remove('animate');
+  void card.offsetWidth; // reflow
+  card.classList.add('visible', 'animate');
+
+  const diffColors = { Easy: 'var(--easy)', Medium: 'var(--medium)', Hard: 'var(--hard)' };
+
+  document.getElementById('cardNum').textContent = '#' + p.id;
+  document.getElementById('cardTitle').textContent = p.title;
+  document.getElementById('cardDiff').textContent = p.diff;
+  document.getElementById('cardDiff').className = 'diff-badge ' + p.diff;
+  document.getElementById('cardCat').textContent = p.cat;
+  document.getElementById('cardDesc').textContent = `Category: ${p.cat} · Difficulty: ${p.diff}`;
+  document.getElementById('cardLink').href = `https://leetcode.com/problems/${p.slug}/`;
+
+  const key = `${p.id}-${p.title}`;
+  const markBtn = document.getElementById('markSolvedBtn');
+  markBtn.textContent = solved[key] ? '✓ SOLVED' : 'MARK SOLVED ✓';
+  markBtn.style.borderColor = solved[key] ? 'var(--easy)' : '';
+  markBtn.style.color = solved[key] ? 'var(--easy)' : '';
+
+  // Scroll to card
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// ─── MARK SOLVED ─────────────────────────────────────────────────────────────
+document.getElementById('markSolvedBtn').addEventListener('click', () => {
+  if (!currentPicked) return;
+  const key = `${currentPicked.id}-${currentPicked.title}`;
+  if (!solved[key]) {
+    solved[key] = true;
+    recentSolved.unshift({ id: currentPicked.id, title: currentPicked.title, diff: currentPicked.diff, ts: Date.now() });
+    if (recentSolved.length > 20) recentSolved.pop();
+    saveState();
+    showToast('✓ Problem marked as solved!');
+    renderRecent();
+    renderList();
+    updateStats();
+    showCard(currentPicked);
+  } else {
+    solved[key] = false;
+    recentSolved = recentSolved.filter(r => !(r.id === currentPicked.id && r.title === currentPicked.title));
+    saveState();
+    showToast('Problem unmarked', 'var(--muted)');
+    renderRecent();
+    renderList();
+    updateStats();
+    showCard(currentPicked);
+  }
+});
+
+// ─── SKIP ────────────────────────────────────────────────────────────────────
+document.getElementById('skipBtn').addEventListener('click', pickRandom);
+
+// ─── SPIN BTN ────────────────────────────────────────────────────────────────
+document.getElementById('spinBtn').addEventListener('click', pickRandom);
+
+// ─── FILTER BTNS ─────────────────────────────────────────────────────────────
+document.querySelectorAll('.filter-btn[data-diff]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn[data-diff]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeDiff = btn.dataset.diff;
+    renderList();
+  });
+});
+
+document.querySelectorAll('.cat-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeCat = btn.dataset.cat;
+    renderList();
+  });
+});
+
+// ─── SEARCH ──────────────────────────────────────────────────────────────────
+document.getElementById('searchInput').addEventListener('input', e => {
+  searchQuery = e.target.value.toLowerCase();
+  renderList();
+});
+
+// ─── RENDER PROBLEM LIST ──────────────────────────────────────────────────────
+function renderList() {
+  const container = document.getElementById('problemList');
+  let list = uniqueProblems;
+  if (activeDiff !== 'All') list = list.filter(p => p.diff === activeDiff);
+  if (activeCat !== 'All') list = list.filter(p => p.cat === activeCat);
+  if (searchQuery) list = list.filter(p =>
+    p.title.toLowerCase().includes(searchQuery) ||
+    p.cat.toLowerCase().includes(searchQuery) ||
+    String(p.id).includes(searchQuery)
+  );
+
+  container.innerHTML = list.map(p => {
+    const key = `${p.id}-${p.title}`;
+    const isSolved = solved[key];
+    const dotColor = p.diff === 'Easy' ? 'var(--easy)' : p.diff === 'Medium' ? 'var(--medium)' : 'var(--hard)';
+    return `<div class="problem-item${isSolved ? ' solved' : ''}" data-key="${key}">
+      <span class="item-num">#${p.id}</span>
+      <span class="item-diff" style="background:${dotColor}"></span>
+      <span class="item-name" title="${p.title}">${p.title}</span>
+      <span class="cat-badge" style="font-size:0.55rem; padding:0.15rem 0.5rem;">${p.cat}</span>
+      <div class="item-check" onclick="toggleSolved('${key}', '${p.id}', '${p.title.replace(/'/g,'&apos;')}', '${p.diff}')">${isSolved ? '✓' : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+// ─── TOGGLE FROM LIST ────────────────────────────────────────────────────────
+function toggleSolved(key, id, title, diff) {
+  if (!solved[key]) {
+    solved[key] = true;
+    recentSolved.unshift({ id: +id, title, diff, ts: Date.now() });
+    if (recentSolved.length > 20) recentSolved.pop();
+    showToast('✓ Marked solved!');
+  } else {
+    solved[key] = false;
+    recentSolved = recentSolved.filter(r => !(r.id === +id && r.title === title));
+    showToast('Unmarked', 'var(--muted)');
+  }
+  saveState();
+  renderList();
+  renderRecent();
+  updateStats();
+}
+
+// ─── RENDER RECENT ────────────────────────────────────────────────────────────
+function renderRecent() {
+  const container = document.getElementById('recentList');
+  if (recentSolved.length === 0) {
+    container.innerHTML = `<div class="empty-state">// No problems solved yet — start grinding!</div>`;
+    return;
+  }
+  const diffColor = { Easy: 'var(--easy)', Medium: 'var(--medium)', Hard: 'var(--hard)' };
+  container.innerHTML = recentSolved.slice(0, 10).map(r => `
+    <div class="recent-item">
+      <span style="color:${diffColor[r.diff] || 'var(--muted)'}; font-size:0.65rem;">●</span>
+      <span class="recent-name">#${r.id} — ${r.title}</span>
+      <span class="diff-badge ${r.diff}" style="font-size:0.58rem; padding:0.15rem 0.5rem;">${r.diff}</span>
+      <span class="recent-time">${timeAgo(r.ts)}</span>
+    </div>
+  `).join('');
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+renderList();
+renderRecent();
+updateStats();
+</script>
+</body>
+</html>
